@@ -13,6 +13,23 @@ from unitree_sdk2py.go2.sport.sport_client import (
     PathPoint,
     SPORT_PATH_POINT_SIZE,
 )
+
+# Monkey-patch missing SwitchGait method for older unitree_sdk2py versions
+if not hasattr(SportClient, "SwitchGait"):
+    from unitree_sdk2py.core.channel import ChannelPublisher
+    from unitree_sdk2py.idl.unitree_go.msg.dds_ import SwitchGait_
+
+    def _switch_gait(self, gait_type: int, speed_level: int = 0):
+        cmd = SwitchGait_()
+        cmd.gait_type_ = gait_type
+        cmd.speed_level_ = speed_level
+        pub = ChannelPublisher("b2/sport_mode/switch_gait", SwitchGait_)
+        pub.waitPublishable()
+        pub.write(cmd)
+        time.sleep(0.05)
+
+    SportClient.SwitchGait = _switch_gait
+
 import math
 from distance import read_distance
 from distance import read_distance1
